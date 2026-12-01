@@ -48,6 +48,27 @@ export function ProjectIndex({ rows, previews }: ProjectIndexProps) {
     };
   }, []);
 
+  /**
+   * The preview images are lazy, and the ones waiting in hidden slots would never load on their own.
+   * Once the list is close, start them all so a hover never shows an empty frame, without costing
+   * anything while the room and preloader are busy at the top of the page.
+   */
+  useEffect(() => {
+    const list = root.current;
+    const box = floater.current;
+    if (!list || !box) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        for (const img of box.querySelectorAll<HTMLImageElement>('img[loading="lazy"]')) img.loading = "eager";
+      },
+      { rootMargin: "800px 0px" },
+    );
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, []);
+
   const follow = (event: React.PointerEvent): void => {
     followX.current?.(event.clientX);
     followY.current?.(event.clientY);

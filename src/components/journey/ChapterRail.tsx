@@ -3,7 +3,6 @@
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { chapters } from "@/lib/chapters";
 import { useExperience } from "@/lib/store";
-import { setSoundChapter } from "@/lib/sound";
 import { travel } from "@/lib/travel";
 
 /**
@@ -40,23 +39,6 @@ export function ChapterRail() {
           onToggle: syncVisibility,
         }),
       );
-    });
-
-    // The beat remixes for whichever chapter is on screen.
-    ScrollTrigger.create({
-      trigger: "#hero",
-      start: "top top",
-      end: "bottom 40%",
-      onToggle: (self) => self.isActive && setSoundChapter("room"),
-    });
-    chapters.slice(1).forEach((chapter) => {
-      ScrollTrigger.create({
-        trigger: `#chapter-${chapter.id}`,
-        start: "top 55%",
-        end: "bottom 45%",
-        refreshPriority: -1,
-        onToggle: (self) => self.isActive && setSoundChapter(chapter.id),
-      });
     });
 
     syncVisibility();

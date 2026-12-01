@@ -13,6 +13,7 @@ const config: Config = {
     "src/components/minime/hairLocks.ts",
     "src/lib/chapters.ts",
     "src/lib/cursor.ts",
+    "src/lib/soundState.ts",
     "src/content/**/*.ts",
     "!src/content/types.ts",
   ],

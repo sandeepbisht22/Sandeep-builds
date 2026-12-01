@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo, Instrument_Sans, Space_Mono } from "next/font/google";
 import { SmoothScroll } from "@/components/providers/SmoothScroll";
+import { SoundDirector } from "@/components/providers/SoundDirector";
 import { Cursor } from "@/components/chrome/Cursor";
 import { Grain } from "@/components/chrome/Grain";
 import { site } from "@/content/site";
@@ -45,6 +46,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${display.variable} ${body.variable} ${code.variable}`}>
       <body>
         <SmoothScroll />
+        <SoundDirector />
         {children}
         <Cursor />
         <Grain />
