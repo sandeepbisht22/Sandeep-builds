@@ -2,7 +2,7 @@ import { ChapterSection } from "@/components/journey/Chapter";
 import { Sprite } from "@/components/minime/Sprite";
 import { projects } from "@/content/projects";
 import { skillGroups } from "@/content/skills";
-import { DeviceMock } from "./DeviceMock";
+import { DeviceFrame } from "./DeviceFrame";
 import { ProjectIndex, type ProjectRow } from "./ProjectIndex";
 import { SkillsPile } from "./SkillsPile";
 
@@ -25,7 +25,14 @@ export function WorkSection() {
       lead="Apps for the web, for your phone and for your desktop. Open one to see how it works."
       aside={<Sprite name="coding" className="w-52" />}
     >
-      <ProjectIndex rows={rows} previews={projects.map((p) => <DeviceMock key={p.slug} slug={p.slug} />)} />
+      <ProjectIndex
+        rows={rows}
+        previews={projects.map((p) => (
+          // Lazy: ProjectIndex starts the hover window's copies once the list is near.
+          // 340px in that window on desktop; full width inline under the name on phones.
+          <DeviceFrame key={p.slug} project={p} sizes="(min-width: 768px) 340px, 92vw" decorative withCompanion />
+        ))}
+      />
 
       <div className="mt-28 grid gap-10 md:mt-36 md:grid-cols-12">
         <div className="md:col-span-4">

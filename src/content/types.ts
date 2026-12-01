@@ -2,9 +2,31 @@ export type Platform = "web" | "mobile" | "desktop";
 
 export interface ExternalLink {
   label: string;
+  /** Project links: leave it "" until the real URL exists; the button then reads "coming soon". */
   href: string;
   /** True while the real URL hasn't been provided yet. */
   placeholder?: boolean;
+}
+
+/** A real screen of the app, captured from the running project. */
+export interface Screenshot {
+  /** Path under /public. */
+  src: string;
+  /** What the screen shows, for screen readers. */
+  alt: string;
+  /** One line shown under the screen. */
+  caption: string;
+  /** Pixel size of the file. */
+  width: number;
+  height: number;
+  /** Web apps only: the page's address, shown in the browser frame. */
+  address?: string;
+}
+
+/** A short fact shown under the hero, e.g. { label: "Runs on", value: "macOS and Windows" }. */
+export interface ProjectFact {
+  label: string;
+  value: string;
 }
 
 export interface Project {
@@ -17,10 +39,14 @@ export interface Project {
   summary: string;
   features: string[];
   stack: string[];
-  /** Live site, store listings, downloads, repo. Empty until provided. */
+  facts: ProjectFact[];
+  /** Store listings, downloads or the live site. */
   links: ExternalLink[];
-  /** Paths under /public. Empty until real screenshots arrive. */
-  screenshots: string[];
+  /** The first one is the hero; the rest fill the Screens section. */
+  screenshots: Screenshot[];
+  /** A small second window floating over the hero (Tutor's sticky question). */
+  companion?: Screenshot;
+  /** Path under /public: the app icon. */
   logo?: string;
 }
 

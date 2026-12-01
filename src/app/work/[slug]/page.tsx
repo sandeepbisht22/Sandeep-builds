@@ -1,21 +1,18 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { TopBar } from "@/components/chrome/TopBar";
 import { Sprite } from "@/components/minime/Sprite";
-import { DeviceMock } from "@/components/work/DeviceMock";
+import { DeviceFrame } from "@/components/work/DeviceFrame";
 import { Tilt } from "@/components/work/Tilt";
 import { StretchTitle } from "@/components/journey/StretchTitle";
 import { getProject, projects } from "@/content/projects";
 import type { Project } from "@/content/types";
 import { componentName } from "@/lib/cursor";
 
-const PLATFORM = {
-  web: { label: "Web app", links: ["Visit the site", "Source code"] },
-  mobile: { label: "Mobile app", links: ["App Store", "Google Play"] },
-  desktop: { label: "Desktop app", links: ["Download", "Source code"] },
-} as const;
+const PLATFORM_LABEL = { web: "Web app", mobile: "Mobile app", desktop: "Desktop app" } as const;
 
 export function generateStaticParams(): { slug: string }[] {
   return projects.map((project) => ({ slug: project.slug }));
@@ -33,45 +30,60 @@ function nextProject(project: Project): Project {
   return projects[(index + 1) % projects.length];
 }
 
+/** A link with an empty href is still waiting for its URL, so it shows as "coming soon". */
 function Links({ project }: { project: Project }) {
-  if (project.links.length > 0) {
-    return (
-      <ul className="flex flex-wrap gap-3">
-        {project.links.map((link) => (
-          <li key={link.href}>
+  return (
+    <ul className="flex flex-wrap gap-3">
+      {project.links.map((link) =>
+        link.href ? (
+          <li key={link.label}>
             <a href={link.href} target="_blank" rel="noreferrer" className="inline-block rounded-full bg-lamp px-6 py-3 font-bold text-ink">
               {link.label}
             </a>
           </li>
-        ))}
-      </ul>
-    );
-  }
-  return (
-    <ul className="flex flex-wrap gap-3">
-      {PLATFORM[project.platform].links.map((label) => (
-        <li key={label} className="rounded-full border border-dashed border-line px-6 py-3 text-haze">
-          {label} <span className="text-sm">(link coming soon)</span>
-        </li>
-      ))}
+        ) : (
+          <li key={link.label} className="rounded-full border border-dashed border-line px-6 py-3 text-haze">
+            {link.label} <span className="text-sm">(link coming soon)</span>
+          </li>
+        ),
+      )}
     </ul>
   );
 }
 
-function Screens({ project }: { project: Project }) {
-  const frame = project.platform === "mobile" ? "aspect-[9/19]" : "aspect-[16/10]";
-  const columns = project.platform === "mobile" ? "grid-cols-3" : "md:grid-cols-2";
+function Facts({ project }: { project: Project }) {
   return (
-    <div className={`grid gap-5 ${columns}`}>
-      {[0, 1, 2].map((i) => (
-        <div
-          key={i}
-          className={`grid place-items-center rounded-[22px] border-2 border-dashed border-line bg-dusk/40 p-6 text-center text-sm text-haze ${frame} ${project.platform !== "mobile" && i === 2 ? "md:col-span-2 md:aspect-[32/10]" : ""}`}
-        >
-          Screenshot coming soon
+    <dl className="mt-16 grid grid-cols-2 gap-x-8 gap-y-8 md:mt-20 md:grid-cols-4">
+      {project.facts.map((fact) => (
+        <div key={fact.label} className="border-t border-line pt-5">
+          <dt className="text-sm text-haze">{fact.label}</dt>
+          <dd className="mt-2 text-lg leading-snug text-paper">{fact.value}</dd>
         </div>
       ))}
-    </div>
+    </dl>
+  );
+}
+
+/** Every screen after the hero, each in its frame with a caption. */
+function Screens({ project }: { project: Project }) {
+  const mobile = project.platform === "mobile";
+  return (
+    <ul className={`grid gap-x-8 gap-y-14 ${mobile ? "grid-cols-2 md:grid-cols-3" : "md:grid-cols-2"}`}>
+      {project.screenshots.slice(1).map((shot) => (
+        <li key={shot.src}>
+          <figure className={mobile ? "mx-auto max-w-[300px]" : ""}>
+            <DeviceFrame
+              project={project}
+              shot={shot}
+              fill
+              sizes={mobile ? "(min-width: 768px) 300px, 44vw" : "(min-width: 768px) 44vw, 92vw"}
+              className="text-[11px] md:text-[14px]"
+            />
+            <figcaption className="mt-5 max-w-md text-haze">{shot.caption}</figcaption>
+          </figure>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -101,7 +113,12 @@ async function ProjectContent({ params }: { params: Promise<{ slug: string }> })
 
       <header className="mt-10 grid gap-10 md:grid-cols-12 md:items-end">
         <div className="md:col-span-8">
-          <p className="text-lamp">{PLATFORM[project.platform].label}</p>
+          <div className="flex items-center gap-4">
+            {project.logo && (
+              <Image src={project.logo} alt="" width={56} height={56} loading="eager" className="h-14 w-14 rounded-[22%] shadow-[0_10px_18px_rgb(3_4_12/0.45)]" />
+            )}
+            <p className="text-lamp">{PLATFORM_LABEL[project.platform]}</p>
+          </div>
           <StretchTitle id="project-title" className="mt-3 text-paper">
             {project.name}
           </StretchTitle>
@@ -113,10 +130,21 @@ async function ProjectContent({ params }: { params: Promise<{ slug: string }> })
       </header>
 
       <Tilt className="mt-16 md:mt-24">
-        <div className="grid place-items-center rounded-[36px] bg-dusk px-6 py-14 md:px-16 md:py-20">
-          <DeviceMock slug={project.slug} className={project.platform === "mobile" ? "w-full max-w-[420px] text-[18px]" : "w-full max-w-[760px] text-[22px]"} />
-        </div>
+        <figure className="grid place-items-center rounded-[36px] bg-dusk px-6 py-14 md:px-16 md:py-20">
+          <DeviceFrame
+            project={project}
+            eager
+            withCompanion
+            sizes={project.platform === "mobile" ? "(min-width: 768px) 260px, 50vw" : "(min-width: 1024px) 760px, 88vw"}
+            className={project.platform === "mobile" ? "w-full max-w-[420px] text-[18px]" : "w-full max-w-[760px] text-[12px] md:text-[22px]"}
+          />
+          {project.screenshots[0] && (
+            <figcaption className="mt-10 max-w-md text-center text-haze md:mt-14">{project.screenshots[0].caption}</figcaption>
+          )}
+        </figure>
       </Tilt>
+
+      <Facts project={project} />
 
       <section className="mt-28 grid gap-12 md:grid-cols-12" aria-labelledby="what">
         <h2 id="what" className="type-display text-6xl text-paper [--wdth:84] md:col-span-4 md:text-7xl">
@@ -176,7 +204,7 @@ async function ProjectContent({ params }: { params: Promise<{ slug: string }> })
           </span>
         </span>
         <span className="md:col-span-5">
-          <DeviceMock slug={next.slug} className="mx-auto w-full max-w-[360px]" />
+          <DeviceFrame project={next} decorative sizes="360px" className="mx-auto w-full max-w-[360px]" />
         </span>
       </Link>
     </main>
