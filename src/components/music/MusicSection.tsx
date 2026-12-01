@@ -2,9 +2,9 @@ import { ChapterSection } from "@/components/journey/Chapter";
 import { Sprite } from "@/components/minime/Sprite";
 import { interests } from "@/content/interests";
 import { MusicStage } from "./MusicStage";
-import { BeatButton, Vinyl, Visualizer } from "./Turntable";
+import { RecordButton, Vinyl, Visualizer } from "./Turntable";
 
-/** The turntable chapter, on the lamp colour: the track on repeat and the room's own beat. */
+/** The turntable chapter, on the lamp colour: the track on repeat, playing while the sheet is open. */
 export function MusicSection() {
   const { music } = interests;
   return (
@@ -26,7 +26,7 @@ export function MusicSection() {
             <Visualizer />
           </div>
           <div className="mt-10 flex flex-wrap items-center gap-4">
-            <BeatButton />
+            <RecordButton track={music.track} />
             {music.link && (
               <a
                 href={music.link}
@@ -38,7 +38,7 @@ export function MusicSection() {
               </a>
             )}
           </div>
-          <p className="mt-6 max-w-sm text-sm text-ink/65">The beat is made live in your browser. No track plays from this page.</p>
+          <p className="mt-6 max-w-sm text-sm text-ink/65">A cut of the track plays while this sheet is on screen.</p>
         </div>
       </MusicStage>
     </ChapterSection>

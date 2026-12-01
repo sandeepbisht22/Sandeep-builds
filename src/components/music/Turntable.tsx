@@ -4,16 +4,16 @@ import { useCallback, useEffect, useRef } from "react";
 import { gsap } from "@/lib/gsap";
 import { useOnScreen } from "@/lib/hooks";
 import { getAnalyser } from "@/lib/sound";
+import { toggleRecord } from "@/lib/soundControls";
 import { useExperience } from "@/lib/store";
-import { setSound } from "@/components/chrome/SoundToggle";
 
-/** A big record that spins slowly, then properly once the beat is on; the arm drops onto it. */
+/** A big record that spins slowly, then properly while the track plays; the arm drops onto it. */
 export function Vinyl() {
   const disc = useRef<HTMLDivElement>(null);
   const arm = useRef<HTMLDivElement>(null);
   const spin = useRef<gsap.core.Tween | null>(null);
   const root = useRef<HTMLDivElement>(null);
-  const on = useExperience((state) => state.soundOn);
+  const on = useExperience((state) => state.playing === "record");
 
   useEffect(() => {
     const tween = gsap.to(disc.current, { rotate: 360, duration: 1.8, ease: "none", repeat: -1, paused: true });
@@ -33,7 +33,7 @@ export function Vinyl() {
     }, []),
   );
 
-  // The record speeds up and the arm drops when the beat is on.
+  // The record speeds up and the arm drops while the track plays.
   useEffect(() => {
     if (spin.current) gsap.to(spin.current, { timeScale: on ? 1 : 0.15, duration: 1.2, ease: "power2.inOut" });
     gsap.to(arm.current, { rotate: on ? 24 : 0, duration: 0.9, ease: "power3.inOut" });
@@ -68,7 +68,7 @@ export function Vinyl() {
 
 const BARS = 28;
 
-/** Frequency bars: real ones from the beat when it's on, a slow idle wave when it's off. Paused off screen. */
+/** Frequency bars: real ones from whatever's playing, a slow idle wave in silence. Paused off screen. */
 export function Visualizer() {
   const bars = useRef<HTMLDivElement>(null);
 
@@ -110,16 +110,21 @@ export function Visualizer() {
   );
 }
 
-export function BeatButton() {
-  const on = useExperience((state) => state.soundOn);
+interface RecordButtonProps {
+  track: string;
+}
+
+/** Plays or pauses the record, whatever the Sound setting says. */
+export function RecordButton({ track }: RecordButtonProps) {
+  const on = useExperience((state) => state.playing === "record");
   return (
     <button
       type="button"
-      onClick={() => void setSound(!on)}
+      onClick={toggleRecord}
       aria-pressed={on}
       className="rounded-full bg-ink px-7 py-4 text-base font-bold text-paper shadow-[0_0_0_4px_var(--color-paper)] transition-transform hover:scale-105"
     >
-      {on ? "Stop the beat" : "Play the room's beat"}
+      {on ? `Pause ${track}` : `Play ${track}`}
     </button>
   );
 }

@@ -4,6 +4,7 @@ import { create } from "zustand";
 import type Lenis from "lenis";
 import type { ChapterId } from "./chapters";
 import type { CursorTarget } from "./cursor";
+import { INITIAL_SOUND, type Clip, type SoundState } from "./soundState";
 
 interface ExperienceState {
   /** The preloader has finished and the page is interactive. */
@@ -17,9 +18,12 @@ interface ExperienceState {
   /** True while any part of the room is on screen; the canvas pauses otherwise. */
   roomVisible: boolean;
   lenis: Lenis | null;
-  /** The generated beat is playing. */
-  soundOn: boolean;
-  setSoundOn: (on: boolean) => void;
+  /** What the visitor has asked to hear, and where they are (see soundState). */
+  sound: SoundState;
+  /** The clip that's actually audible right now. */
+  playing: Clip | null;
+  setSound: (sound: SoundState) => void;
+  setPlaying: (clip: Clip | null) => void;
   setReady: (ready: boolean) => void;
   setSceneReady: (ready: boolean) => void;
   setHovered: (id: ChapterId | null) => void;
@@ -35,8 +39,10 @@ export const useExperience = create<ExperienceState>((set) => ({
   cursorTarget: null,
   roomVisible: true,
   lenis: null,
-  soundOn: false,
-  setSoundOn: (soundOn) => set({ soundOn }),
+  sound: INITIAL_SOUND,
+  playing: null,
+  setSound: (sound) => set({ sound }),
+  setPlaying: (playing) => set({ playing }),
   setReady: (ready) => set({ ready }),
   setSceneReady: (sceneReady) => set({ sceneReady }),
   setHovered: (hovered) => set({ hovered }),
