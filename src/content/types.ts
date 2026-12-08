@@ -4,8 +4,6 @@ export interface ExternalLink {
   label: string;
   /** Project links: leave it "" until the real URL exists; the button then reads "coming soon". */
   href: string;
-  /** True while the real URL hasn't been provided yet. */
-  placeholder?: boolean;
 }
 
 /** A real screen of the app, captured from the running project. */
