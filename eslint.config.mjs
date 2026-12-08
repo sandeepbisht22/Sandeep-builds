@@ -13,6 +13,8 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "coverage/**",
+    // The launch-video workspace (git-ignored): its own scripts, not part of the site.
+    "brag-output/**",
   ]),
 ]);
 
