@@ -1,7 +1,7 @@
 "use client";
 
 import { preloadClip } from "@/lib/sound";
-import { toggleSound } from "@/lib/soundControls";
+import { toggleSound, useSoundButton } from "@/lib/soundControls";
 import { useExperience } from "@/lib/store";
 
 const EQ_DELAYS = ["[animation-delay:0s]", "[animation-delay:0.15s]", "[animation-delay:0.3s]", "[animation-delay:0.45s]"];
@@ -11,16 +11,18 @@ interface SoundToggleProps {
 }
 
 /**
- * Sound on plays a short loop of Do Guna anywhere on the site; Sound off silences everything,
- * including the record on the turntable. Off by default; remembers the visitor's choice.
+ * Sound on plays a short loop of Do Guna anywhere on the site. Sound off silences whatever is
+ * playing, but the record still starts by itself the next time its sheet opens. Off by default;
+ * remembers the visitor's choice.
  */
 export function SoundToggle({ className = "" }: SoundToggleProps) {
   const on = useExperience((state) => state.playing !== null);
+  const press = useSoundButton(toggleSound);
 
   return (
     <button
       type="button"
-      onClick={toggleSound}
+      {...press}
       // Fetch the loop as the pointer arrives, so it starts the moment they click.
       onPointerEnter={() => preloadClip("loop")}
       onFocus={() => preloadClip("loop")}

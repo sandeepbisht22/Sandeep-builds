@@ -11,10 +11,13 @@ import { CURSOR_HOST, type CursorTarget } from "@/lib/cursor";
 import { useExperience } from "@/lib/store";
 import { travel } from "@/lib/travel";
 import { interactive } from "./Hoverable";
-import { ANCHORS, TRAVEL, anchorAt } from "./layout";
+import { ANCHORS, SHEET_RISE_T, anchorAt } from "./layout";
+import { hasChanged } from "./pace";
 
 /** Seconds he keeps stepping after the scroll stops moving him, so pauses don't look jittery. */
 const HOLD = 0.18;
+/** He hurries his change if the next sheet is due within this much of the travel (a quarter of a screen). */
+const HURRY_MARGIN = 0.05;
 /** A touch bigger than life-size next to the furniture, so he reads from the hero camera. */
 const ROOM_SCALE = 1.2;
 /** He takes the pointer on one box around his body (in his own units), not on every lock of hair. */
@@ -30,7 +33,7 @@ export function MiniMeWalker() {
   const group = useRef<Group>(null);
   const keyLight = useRef<SpotLight>(null);
   const control = useRef<MiniMeControl>(createControl("casual", Math.PI / 4));
-  const memory = useRef({ x: ANCHORS.room[0], z: ANCHORS.room[2], movedAt: -10 });
+  const memory = useRef({ to: travel.to, x: ANCHORS.room[0], z: ANCHORS.room[2], movedAt: -10 });
   const [hovered, setHovered] = useState(false);
   const ready = useExperience((state) => state.ready);
 
@@ -50,7 +53,7 @@ export function MiniMeWalker() {
   useFrame((state) => {
     const g = group.current;
     if (!g) return;
-    const { from, to, t } = travel;
+    const { from, to, shown: t } = travel;
     const [x, , z] = anchorAt(from, to, t);
     g.position.set(x, 0, z);
 
@@ -60,11 +63,17 @@ export function MiniMeWalker() {
     const dx = x - mem.x;
     const dz = z - mem.z;
     const moved = Math.hypot(dx, dz);
-    if (moved > 1e-4) {
+    // On to the next pair of objects: a sheet covers the room, so whatever he was doing is over.
+    const covered = to !== mem.to;
+    if (covered) {
+      mem.to = to;
+      mem.movedAt = -10;
+      c.settles += 1;
+    } else if (moved > 1e-4) {
       mem.movedAt = now;
       c.facing = Math.atan2(dx, dz);
     }
-    c.stride = moved;
+    c.stride = covered ? 0 : moved;
     c.walking = now - mem.movedAt < HOLD;
     if (!c.walking) {
       const cam = state.camera.position;
@@ -72,7 +81,9 @@ export function MiniMeWalker() {
     }
     mem.x = x;
     mem.z = z;
-    c.outfit = t >= TRAVEL.outfitSwap ? getChapter(to).outfit : getChapter(from).outfit;
+    c.outfit = getChapter(hasChanged(t, travel.t) ? to : from).outfit;
+    // With the next sheet already on its way up, he has to be quick about it.
+    c.hurry = travel.t >= SHEET_RISE_T - HURRY_MARGIN;
     keyLight.current?.position.set(x + 1.2, 2.7, z + 1.7);
   });
 

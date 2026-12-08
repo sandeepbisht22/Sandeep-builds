@@ -1,6 +1,7 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Archivo, Instrument_Sans, Space_Mono } from "next/font/google";
-import { SmoothScroll } from "@/components/providers/SmoothScroll";
+import { SmoothScroll, StopGlideOnNavigate } from "@/components/providers/SmoothScroll";
 import { SoundDirector } from "@/components/providers/SoundDirector";
 import { Cursor } from "@/components/chrome/Cursor";
 import { Grain } from "@/components/chrome/Grain";
@@ -46,6 +47,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${display.variable} ${body.variable} ${code.variable}`}>
       <body>
         <SmoothScroll />
+        {/* Reads the pathname, which isn't known while /work/[slug]'s shell is prerendered. */}
+        <Suspense>
+          <StopGlideOnNavigate />
+        </Suspense>
         <SoundDirector />
         {children}
         <Cursor />

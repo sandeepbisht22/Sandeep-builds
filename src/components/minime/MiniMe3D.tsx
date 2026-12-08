@@ -13,24 +13,32 @@ import { Football } from "./Props";
 import { POSES, type MiniMeControl } from "./rig";
 
 const SPIN_TIME = 0.62;
+const QUICK_SPIN_TIME = 0.36;
 const KICK_TIME = 0.42;
 const BOWL_TIME = 0.55;
 const PUFF_TIME = 0.75;
-/** Radians of walk cycle per world unit travelled, so feet don't slide. */
-const STEP_RATE = 13;
+const SHRUG_TIME = 1.7;
+/** Radians of walk cycle per world unit travelled: matched to the length of his stride, so feet don't slide or patter. */
+const STEP_RATE = 8;
 const PUFF_ANGLES = Array.from({ length: 9 }, (_, i) => (i / 9) * Math.PI * 2);
 
 interface AnimState {
   facing: number;
+  /** Sideways lean of the head during a shrug. */
+  tilt: number;
   walk: number;
   phase: number;
   spinStart: number;
+  spinTime: number;
   spinTarget: OutfitId;
   swapped: boolean;
   blinkNext: number;
   blinkStart: number;
   waveStart: number;
   seenWaves: number;
+  seenSettles: number;
+  shrugStart: number;
+  seenShrugs: number;
   puffStart: number;
   kickStart: number;
   seenKicks: number;
@@ -50,6 +58,14 @@ interface Rig {
   prop: RefObject<Group | null>;
   ball: RefObject<Group | null>;
   puff: RefObject<Group | null>;
+}
+
+/** Both arms half out to the sides and forward. */
+const SHRUG_ARM = { x: -0.6, z: 0.88 } as const;
+const SHRUG_TILT = 0.2;
+
+function isShrugging(a: AnimState, t: number): boolean {
+  return t - a.shrugStart < SHRUG_TIME;
 }
 
 const easeInOut = (p: number): number => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
@@ -86,11 +102,20 @@ function animateLimbs(rig: Rig, outfit: Outfit, a: AnimState, t: number, dt: num
   const rightFree = outfit.pose === "idle";
   const leftFree = outfit.pose !== "holdBook";
   const waving = t - a.waveStart < 1.9;
+  const shrugging = isShrugging(a, t);
 
   const smooth = 0.09;
-  easing.damp(armR.current.rotation, "x", pose.right.x + (rightFree ? swing * 0.55 : 0) + habit.armRX * (1 - a.walk), smooth, dt);
-  easing.damp(armR.current.rotation, "z", pose.right.z, smooth, dt);
-  if (waving) {
+  if (shrugging) {
+    easing.damp(armR.current.rotation, "x", SHRUG_ARM.x, smooth, dt);
+    easing.damp(armR.current.rotation, "z", -SHRUG_ARM.z, smooth, dt);
+  } else {
+    easing.damp(armR.current.rotation, "x", pose.right.x + (rightFree ? swing * 0.55 : 0) + habit.armRX * (1 - a.walk), smooth, dt);
+    easing.damp(armR.current.rotation, "z", pose.right.z, smooth, dt);
+  }
+  if (shrugging) {
+    easing.damp(armL.current.rotation, "x", SHRUG_ARM.x, smooth, dt);
+    easing.damp(armL.current.rotation, "z", SHRUG_ARM.z, smooth, dt);
+  } else if (waving) {
     easing.damp(armL.current.rotation, "x", -0.25, 0.08, dt);
     easing.damp(armL.current.rotation, "z", 2.55 + Math.sin(t * 13) * 0.28, 0.06, dt);
   } else {
@@ -130,7 +155,8 @@ function animateFace(rig: Rig, outfit: Outfit, a: AnimState, t: number, dt: numb
   if (rig.head.current) {
     const habit = idleHabit(outfit, t);
     easing.damp(rig.head.current.rotation, "x", habit.headX * (1 - a.walk), 0.12, dt);
-    rig.head.current.rotation.z = Math.sin(t * 0.8) * 0.025;
+    easing.damp(a, "tilt", isShrugging(a, t) ? SHRUG_TILT : 0, 0.12, dt);
+    rig.head.current.rotation.z = a.tilt + Math.sin(t * 0.8) * 0.025;
   }
 }
 
@@ -178,15 +204,20 @@ export function MiniMe3D({ controlRef, initialOutfit, showProps = true }: MiniMe
   const puffRef = useRef<Group>(null);
   const anim = useRef<AnimState>({
     facing: 0,
+    tilt: 0,
     walk: 0,
     phase: 0,
     spinStart: -1,
+    spinTime: SPIN_TIME,
     spinTarget: initialOutfit,
     swapped: true,
     blinkNext: 2,
     blinkStart: -1,
     waveStart: -10,
     seenWaves: 0,
+    seenSettles: 0,
+    shrugStart: -10,
+    seenShrugs: 0,
     puffStart: -10,
     kickStart: -10,
     seenKicks: 0,
@@ -215,15 +246,24 @@ export function MiniMe3D({ controlRef, initialOutfit, showProps = true }: MiniMe
     const body = rig.body.current;
     if (!root || !body) return;
 
+    if (control.settles !== a.seenSettles) {
+      a.seenSettles = control.settles;
+      a.spinStart = -1;
+      a.spinTarget = control.outfit;
+      a.swapped = true;
+      a.facing = control.facing;
+      setOutfitId(control.outfit);
+    }
     if (control.outfit !== a.spinTarget && a.spinStart < 0) {
       a.spinStart = t;
+      a.spinTime = control.hurry ? QUICK_SPIN_TIME : SPIN_TIME;
       a.spinTarget = control.outfit;
       a.swapped = false;
     }
     let spin = 0;
     let stretch = 1;
     if (a.spinStart >= 0) {
-      const p = Math.min(1, (t - a.spinStart) / SPIN_TIME);
+      const p = Math.min(1, (t - a.spinStart) / a.spinTime);
       spin = easeInOut(p) * Math.PI * 2;
       stretch = 1 + Math.sin(p * Math.PI) * 0.14;
       if (p >= 0.5 && !a.swapped) {
@@ -236,6 +276,10 @@ export function MiniMe3D({ controlRef, initialOutfit, showProps = true }: MiniMe
     if (control.waves !== a.seenWaves) {
       a.seenWaves = control.waves;
       a.waveStart = t;
+    }
+    if (control.shrugs !== a.seenShrugs) {
+      a.seenShrugs = control.shrugs;
+      a.shrugStart = t;
     }
     if (control.kicks !== a.seenKicks) {
       a.seenKicks = control.kicks;

@@ -1,10 +1,15 @@
+import { PerspectiveCamera, Vector3 } from "three";
 import { chapters, type ChapterId } from "@/lib/chapters";
 import {
+  RECORD,
+  project,
+  sway,
   ANCHORS,
   SHOTS,
   SHEET_GONE_T,
   SHEET_RISE_T,
   TRAVEL,
+  TRAVEL_SPACER_VH,
   HIT_ZONES,
   ROOM,
   WINDOW,
@@ -93,8 +98,10 @@ describe("travelPose", () => {
     const pairs: [ChapterId, ChapterId][] = chapters.slice(1).map((c, i) => [chapters[i].id, c.id]);
     for (const [from, to] of pairs) {
       let previous = travelPose(from, to, 0, WIDE);
-      for (let step = 1; step <= 200; step++) {
-        const next = travelPose(from, to, step / 200, WIDE);
+      // Every 2vh of scrolling.
+      const steps = (TRAVEL_SPACER_VH + 100) / 2;
+      for (let step = 1; step <= steps; step++) {
+        const next = travelPose(from, to, step / steps, WIDE);
         expect(distance(previous.position, next.position)).toBeLessThan(0.6);
         previous = next;
       }
@@ -113,6 +120,39 @@ describe("travelPose", () => {
   it("clamps progress outside 0…1", () => {
     expect(travelPose("desk", "wall", -1, WIDE)).toEqual(travelPose("desk", "wall", 0, WIDE));
     expect(travelPose("desk", "wall", 2, WIDE)).toEqual(travelPose("desk", "wall", 1, WIDE));
+  });
+});
+
+describe("project", () => {
+  const pose = travelPose("room", "desk", 0, WIDE);
+
+  it("puts whatever the camera looks at in the middle of the screen", () => {
+    const [x, y] = project(pose.target, pose, WIDE);
+    expect(x).toBeCloseTo(0.5);
+    expect(y).toBeCloseTo(0.5);
+  });
+
+  it("agrees with three's own camera", () => {
+    const camera = new PerspectiveCamera(pose.fov, WIDE, 0.1, 60);
+    camera.position.set(...pose.position);
+    camera.lookAt(new Vector3(...pose.target));
+    camera.updateMatrixWorld();
+    camera.updateProjectionMatrix();
+    for (const point of [RECORD.position, ANCHORS.room, ANCHORS.desk]) {
+      const expected = new Vector3(...point).project(camera);
+      const [x, y] = project(point, pose, WIDE);
+      expect(x).toBeCloseTo((expected.x + 1) / 2, 5);
+      expect(y).toBeCloseTo((1 - expected.y) / 2, 5);
+    }
+  });
+});
+
+describe("sway", () => {
+  it("moves the camera with the pointer, not what it looks at, and not at all at zero weight", () => {
+    const pose = travelPose("room", "desk", 0, WIDE);
+    expect(distance(sway(pose, 1, -1).position, pose.position)).toBeGreaterThan(0.5);
+    expect(sway(pose, 1, -1).target).toEqual(pose.target);
+    expect(sway(pose, 1, -1, 0).position).toEqual(pose.position);
   });
 });
 

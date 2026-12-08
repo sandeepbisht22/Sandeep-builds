@@ -8,7 +8,7 @@ import { chromium } from "@playwright/test";
 interface SpriteJob {
   name: string;
   outfit: string;
-  pose: "idle" | "wave" | "walk";
+  pose: "idle" | "wave" | "walk" | "shrug";
   facing: number;
 }
 
@@ -22,6 +22,7 @@ const SPRITES: SpriteJob[] = [
   { name: "street", outfit: "street", pose: "idle", facing: -0.25 },
   { name: "cozy", outfit: "cozy", pose: "idle", facing: 0.3 },
   { name: "trek-walk", outfit: "trek", pose: "walk", facing: 1.35 },
+  { name: "lost", outfit: "lost", pose: "shrug", facing: 0 },
   { name: "wave", outfit: "casual", pose: "wave", facing: -0.2 },
 ];
 

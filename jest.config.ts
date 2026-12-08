@@ -10,6 +10,8 @@ const config: Config = {
   testPathIgnorePatterns: ["<rootDir>/node_modules/", "<rootDir>/e2e/"],
   collectCoverageFrom: [
     "src/components/room/layout.ts",
+    "src/components/room/pace.ts",
+    "src/components/lost/wander.ts",
     "src/components/minime/hairLocks.ts",
     "src/lib/chapters.ts",
     "src/lib/cursor.ts",

@@ -21,7 +21,7 @@ export function generateStaticParams(): { slug: string }[] {
 export async function generateMetadata({ params }: PageProps<"/work/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const project = getProject(slug);
-  if (!project) return {};
+  if (!project) return { title: "Page not found" };
   return { title: project.name, description: `${project.pitch} ${project.summary}` };
 }
 

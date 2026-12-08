@@ -2,7 +2,7 @@ import { ChapterSection } from "@/components/journey/Chapter";
 import { Sprite } from "@/components/minime/Sprite";
 import { interests } from "@/content/interests";
 import { MusicStage } from "./MusicStage";
-import { RecordButton, Vinyl, Visualizer } from "./Turntable";
+import { RecordButton, RecordNote, Vinyl, Visualizer } from "./Turntable";
 
 /** The turntable chapter, on the lamp colour: the track on repeat, playing while the sheet is open. */
 export function MusicSection() {
@@ -38,7 +38,7 @@ export function MusicSection() {
               </a>
             )}
           </div>
-          <p className="mt-6 max-w-sm text-sm text-ink/65">A cut of the track plays while this sheet is on screen.</p>
+          <RecordNote />
         </div>
       </MusicStage>
     </ChapterSection>

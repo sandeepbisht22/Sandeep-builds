@@ -4,7 +4,7 @@ import { StretchTitle } from "./StretchTitle";
 
 /** Scroll distance during which the camera and mini-me travel to the next object. Height = TRAVEL_SPACER_VH. */
 export function TravelSpacer({ id }: { id: ChapterId }) {
-  return <div id={`travel-${id}`} aria-hidden className="h-[330vh]" />;
+  return <div id={`travel-${id}`} aria-hidden className="h-[400vh]" />;
 }
 
 export type SheetTone = "dusk" | "paper" | "lamp" | "ink";

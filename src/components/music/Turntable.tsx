@@ -4,8 +4,9 @@ import { useCallback, useEffect, useRef } from "react";
 import { gsap } from "@/lib/gsap";
 import { useOnScreen } from "@/lib/hooks";
 import { getAnalyser } from "@/lib/sound";
-import { toggleRecord } from "@/lib/soundControls";
+import { toggleRecord, useSoundButton } from "@/lib/soundControls";
 import { useExperience } from "@/lib/store";
+import { ARM_PLACE, RecordFace, ToneArm } from "./Record";
 
 /** A big record that spins slowly, then properly while the track plays; the arm drops onto it. */
 export function Vinyl() {
@@ -43,24 +44,12 @@ export function Vinyl() {
     <div ref={root} className="relative mx-auto aspect-square w-full max-w-[520px]">
       {/* the outer layer turns with the scroll (scratching); the record itself keeps spinning inside it */}
       <div data-scratch className="absolute inset-[4%]">
-      <div
-        ref={disc}
-        className="absolute inset-0 rounded-full bg-[repeating-radial-gradient(circle_at_center,#141218_0px,#141218_3px,#1f1c24_4px,#141218_5px)] shadow-[0_40px_80px_rgb(80_30_0/0.45)]"
-      >
-        <div className="absolute inset-[34%] grid place-items-center rounded-full bg-paper text-ink">
-          <div className="text-center">
-            <p className="type-display text-4xl leading-none [--wdth:86]">SB</p>
-            <p className="mt-1 text-xs font-semibold">side A</p>
-          </div>
+        <div ref={disc} className="absolute inset-0">
+          <RecordFace />
         </div>
-        <div className="absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink" />
-        <div className="absolute inset-0 rounded-full bg-[conic-gradient(from_40deg,transparent_0deg,rgb(255_255_255/0.08)_30deg,transparent_60deg,transparent_180deg,rgb(255_255_255/0.06)_210deg,transparent_240deg)]" />
       </div>
-      </div>
-      <div ref={arm} className="absolute right-[2%] top-[2%] h-[62%] w-[10%] origin-[50%_8%]">
-        <span className="absolute left-1/2 top-0 h-[16%] w-full -translate-x-1/2 rounded-full bg-ink" />
-        <span className="absolute left-1/2 top-[8%] h-[80%] w-[18%] -translate-x-1/2 -rotate-6 rounded-full bg-[#2a2630]" />
-        <span className="absolute bottom-0 left-[10%] h-[10%] w-[60%] -rotate-12 rounded-md bg-ink" />
+      <div ref={arm} className={ARM_PLACE}>
+        <ToneArm />
       </div>
     </div>
   );
@@ -117,14 +106,25 @@ interface RecordButtonProps {
 /** Plays or pauses the record, whatever the Sound setting says. */
 export function RecordButton({ track }: RecordButtonProps) {
   const on = useExperience((state) => state.playing === "record");
+  const press = useSoundButton(toggleRecord);
   return (
     <button
       type="button"
-      onClick={toggleRecord}
+      {...press}
       aria-pressed={on}
       className="rounded-full bg-ink px-7 py-4 text-base font-bold text-paper shadow-[0_0_0_4px_var(--color-paper)] transition-transform hover:scale-105"
     >
       {on ? `Pause ${track}` : `Play ${track}`}
     </button>
+  );
+}
+
+/** Says why the record is quiet when the browser is holding the sound back, which only a click can fix. */
+export function RecordNote() {
+  const held = useExperience((state) => state.held);
+  return (
+    <p aria-live="polite" className="mt-6 min-h-[2lh] max-w-sm text-sm text-ink/65">
+      {held ? "Your browser keeps sound off until you click. Click anywhere and it starts." : "A cut of the track plays while this sheet is on screen."}
+    </p>
   );
 }

@@ -6,19 +6,48 @@ import { PerformanceMonitor } from "@react-three/drei";
 import { gsap } from "@/lib/gsap";
 import { usePrefersReducedMotion } from "@/lib/hooks";
 import { useExperience } from "@/lib/store";
-import { lights } from "@/lib/travel";
+import { lights, travel } from "@/lib/travel";
 import { CameraRig } from "./CameraRig";
 import { CANVAS_RESIZE } from "./canvasResize";
+import { paceTravel } from "./pace";
 import { QUALITY_TIERS, fpsBounds, stepDown } from "./quality";
 import { RoomScene } from "./RoomScene";
+import { SteadyClock } from "./SteadyClock";
+import { useFontsReady } from "./usePainted";
 
-/** Tells the preloader the room has actually drawn (a couple of frames, so shaders are compiled). */
-function ReadySignal() {
-  const frames = useRef(0);
+/** Frames until everything new has been drawn at least once, so its shaders are compiled and its textures uploaded. */
+const SETTLE_FRAMES = 3;
+
+/**
+ * Tells the splash the room has actually drawn. `onSettled` comes once it has also drawn with the
+ * web fonts: they repaint every texture with lettering on it, the hidden outfits' included.
+ */
+function ReadySignal({ onSettled }: { onSettled: () => void }) {
+  const fonts = useFontsReady();
+  const frames = useRef({ all: 0, withFonts: 0 });
   useFrame(() => {
-    frames.current += 1;
-    if (frames.current === 3) useExperience.getState().setSceneReady(true);
+    const { all, withFonts } = frames.current;
+    frames.current = { all: all + 1, withFonts: withFonts + (fonts ? 1 : 0) };
+    if (frames.current.all === SETTLE_FRAMES) useExperience.getState().setSceneReady(true);
+    if (fonts && frames.current.withFonts === SETTLE_FRAMES) onSettled();
   });
+  return null;
+}
+
+/** Seconds over which the scroll's speed is averaged, so one jumpy frame doesn't change mini-me's pace. */
+const DRIFT_SMOOTHING = 0.2;
+
+/** Moves the room along behind the scroll. Priority -1: before the camera and mini-me read where it is. */
+function Pacer({ reducedMotion }: { reducedMotion: boolean }) {
+  const scroll = useRef({ to: travel.to, t: travel.t, drift: 0 });
+  useFrame((_, delta) => {
+    const { from, to, t } = travel;
+    const last = scroll.current;
+    const speed = to === last.to && delta > 0 ? (t - last.t) / delta : 0;
+    const drift = last.drift + (speed - last.drift) * (1 - Math.exp(-delta / DRIFT_SMOOTHING));
+    scroll.current = { to, t, drift };
+    travel.shown = reducedMotion ? t : paceTravel({ from, to, shown: travel.shown, goal: t, drift, delta });
+  }, -1);
   return null;
 }
 
@@ -71,9 +100,11 @@ export default function RoomCanvas() {
   const ready = useExperience((state) => state.ready);
   const reducedMotion = usePrefersReducedMotion();
   const [tier, setTier] = useState(0);
+  const [settled, setSettled] = useState(false);
   const quality = QUALITY_TIERS[tier];
-  // Keep drawing until the first frames are in, even if the room is scrolled out of view.
-  const running = visible || !sceneReady;
+  // Behind the splash, draw until there's nothing left to prepare, then rest. (`sceneReady` can't say
+  // when: it's also set when the splash gives up waiting.) After that, draw while the room is on screen.
+  const running = ready ? visible || !sceneReady : !settled;
 
   return (
     <RoomBoundary>
@@ -88,10 +119,12 @@ export default function RoomCanvas() {
       >
         <Suspense fallback={null}>
           <RoomScene multisampling={quality.msaa} />
-          <ReadySignal />
+          <ReadySignal onSettled={() => setSettled(true)} />
         </Suspense>
-        {/* Judged only once the preloader is gone, so loading work never counts against the GPU. Steps down only. */}
+        {/* Judged only once the splash is gone, so loading work never counts against the GPU. Steps down only. */}
         {ready && <PerformanceMonitor bounds={fpsBounds} onDecline={() => setTier(stepDown)} />}
+        <SteadyClock />
+        <Pacer reducedMotion={reducedMotion} />
         <CameraRig reducedMotion={reducedMotion} />
         <LightsDirector reducedMotion={reducedMotion} />
       </Canvas>

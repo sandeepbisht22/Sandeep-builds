@@ -8,8 +8,10 @@ import type { ChapterId } from "./chapters";
 export interface TravelState {
   from: ChapterId;
   to: ChapterId;
-  /** 0 → still at `from`, 1 → fully inside `to`. */
+  /** Where the scroll is: 0 → still at `from`, 1 → fully inside `to`. */
   t: number;
+  /** Where the room is. Follows `t`, but no faster than mini-me can walk (see room/pace). */
+  shown: number;
   /** Pointer position in -1…1, used for the hero parallax. */
   pointerX: number;
   pointerY: number;
@@ -19,6 +21,7 @@ export const travel: TravelState = {
   from: "room",
   to: "desk",
   t: 0,
+  shown: 0,
   pointerX: 0,
   pointerY: 0,
 };

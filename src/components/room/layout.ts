@@ -13,6 +13,9 @@ export const ROOM = {
 /** The window opening in the left wall. */
 export const WINDOW = { z: -1.0, y: 2.45, width: 1.9, height: 1.5 } as const;
 
+/** The record on the turntable, lying flat: its centre and radius. */
+export const RECORD = { position: [-3.23, 0.871, -1.08], radius: 0.165 } as const satisfies { position: Vec3; radius: number };
+
 export interface ShotSpec {
   target: Vec3;
   /** Direction from the target towards the camera; normalised when used. */
@@ -95,28 +98,34 @@ export const MEET: Record<ChapterId, Vec3> = {
   window: [0.6, 0.3, 1],
 };
 
-/** Height of each travel spacer in vh. Keep in sync with TravelSpacer's class (h-[330vh]). */
-export const TRAVEL_SPACER_VH = 330;
+/** Height of each travel spacer in vh. Keep in sync with TravelSpacer's class (h-[400vh]). */
+export const TRAVEL_SPACER_VH = 400;
+
+/** Travel progress after scrolling `vh` hundredths of a screen (the spacer plus one screen to clear it). */
+function after(vh: number): number {
+  return vh / (TRAVEL_SPACER_VH + 100);
+}
 
 /** Progress at which the previous sheet has fully slid away / the next sheet starts rising. */
-export const SHEET_GONE_T = 100 / (TRAVEL_SPACER_VH + 100);
-export const SHEET_RISE_T = TRAVEL_SPACER_VH / (TRAVEL_SPACER_VH + 100);
+export const SHEET_GONE_T = after(100);
+export const SHEET_RISE_T = after(TRAVEL_SPACER_VH);
 
 /**
- * One travel, as fractions of its scroll distance, in five beats:
+ * One travel, timed by how far you've scrolled, in five beats:
  * follow mini-me as he walks over → settle on him while he changes → frame the object →
  * close in on it and hold → dive in as the next sheet rises over it.
  * Everything before the dive happens while the room is fully on screen.
  */
 export const TRAVEL = {
-  pullBack: 0.15,
-  walkStart: 0.25,
-  walkEnd: 0.43,
-  meet: 0.475,
-  outfitSwap: 0.485,
-  hold: 0.545,
-  arrive: 0.62,
-  focus: 0.71,
+  pullBack: after(64),
+  walkStart: after(108),
+  // The walk gets a screen and a half of scrolling, so he strolls over instead of dashing.
+  walkEnd: after(255),
+  meet: after(274),
+  outfitSwap: after(279),
+  hold: after(305),
+  arrive: after(337),
+  focus: after(376),
 } as const;
 
 /** How far into the object the held close-up goes (0 = framing, 1 = inside). */
@@ -197,6 +206,24 @@ export function frame(spec: ShotSpec, aspect: number, dive = 0): CameraPose {
     }
   }
   return { position, target, fov: spec.fov };
+}
+
+/** The resting room leans a little towards the pointer (-1…1 on each axis). `weight` fades it out during a travel. */
+export function sway(pose: CameraPose, pointerX: number, pointerY: number, weight = 1): CameraPose {
+  const [x, y, z] = pose.position;
+  return { ...pose, position: [x + pointerX * 0.7 * weight, y + pointerY * 0.45 * weight, z - pointerX * 0.7 * weight] };
+}
+
+/** Where a point in the room appears on screen, as fractions of its width and height from the top left. */
+export function project(point: Vec3, pose: CameraPose, aspect: number): [number, number] {
+  const { position: eye, target, fov } = pose;
+  const forward = normalize([target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]]);
+  const right = normalize(cross(forward, [0, 1, 0]));
+  const up = cross(right, forward);
+  const ray: Vec3 = [point[0] - eye[0], point[1] - eye[1], point[2] - eye[2]];
+  const along = (axis: Vec3): number => ray[0] * axis[0] + ray[1] * axis[1] + ray[2] * axis[2];
+  const halfHeight = along(forward) * Math.tan((fov * DEG) / 2);
+  return [0.5 + along(right) / (2 * halfHeight * aspect), 0.5 - along(up) / (2 * halfHeight)];
 }
 
 function blendPose(a: CameraPose, b: CameraPose, t: number): CameraPose {

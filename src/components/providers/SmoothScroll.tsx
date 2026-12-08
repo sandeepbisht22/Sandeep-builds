@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
+import { usePathname } from "next/navigation";
 import Lenis from "lenis";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { useExperience } from "@/lib/store";
@@ -29,5 +30,21 @@ export function SmoothScroll(): null {
     };
   }, [setLenis]);
 
+  return null;
+}
+
+/**
+ * Stops any leftover glide the moment the page changes. Next scrolls a new page to the top, but
+ * if you click a link while the last scroll is still settling, Lenis would put the old position
+ * straight back and leave you at the bottom of the new page.
+ */
+export function StopGlideOnNavigate(): null {
+  const pathname = usePathname();
+  useLayoutEffect(() => {
+    const { lenis } = useExperience.getState();
+    if (!lenis || lenis.isStopped) return; // the splash is holding the page still
+    lenis.stop();
+    lenis.start();
+  }, [pathname]);
   return null;
 }
