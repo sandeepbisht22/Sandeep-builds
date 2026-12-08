@@ -5,14 +5,14 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { easing } from "maath";
 import { Vector3, type PerspectiveCamera } from "three";
 import { travel } from "@/lib/travel";
-import { smoothstep, travelPose } from "./layout";
+import { smoothstep, sway, travelPose } from "./layout";
 
 interface CameraRigProps {
   reducedMotion: boolean;
 }
 
 function progress(reducedMotion: boolean): number {
-  if (!reducedMotion) return travel.t;
+  if (!reducedMotion) return travel.shown;
   return travel.t < 0.5 ? 0 : 1;
 }
 
@@ -39,13 +39,9 @@ export function CameraRig({ reducedMotion }: CameraRigProps) {
   useFrame((state, delta) => {
     const camera = state.camera as PerspectiveCamera;
     const pose = travelPose(travel.from, travel.to, progress(reducedMotion), state.size.width / state.size.height);
-    const goal = goalPosition.current.set(...pose.position);
+    const heroWeight = travel.from === "room" ? 1 - smoothstep(0.04, 0.18, travel.shown) : 0;
+    const goal = goalPosition.current.set(...sway(pose, travel.pointerX, travel.pointerY, heroWeight).position);
     goalTarget.current.set(...pose.target);
-
-    const heroWeight = travel.from === "room" ? 1 - smoothstep(0.04, 0.18, travel.t) : 0;
-    goal.x += travel.pointerX * 0.7 * heroWeight;
-    goal.z -= travel.pointerX * 0.7 * heroWeight;
-    goal.y += travel.pointerY * 0.45 * heroWeight;
 
     const smooth = reducedMotion ? 0.001 : 0.28;
     easing.damp3(camera.position, goal, smooth, delta);

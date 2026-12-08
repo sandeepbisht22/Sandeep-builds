@@ -51,7 +51,7 @@ export function ProjectIndex({ rows, previews }: ProjectIndexProps) {
   /**
    * The preview images are lazy, and the ones waiting in hidden slots would never load on their own.
    * Once the list is close, start them all so a hover never shows an empty frame, without costing
-   * anything while the room and preloader are busy at the top of the page.
+   * anything while the room and splash are busy at the top of the page.
    */
   useEffect(() => {
     const list = root.current;

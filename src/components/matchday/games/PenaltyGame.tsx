@@ -9,6 +9,7 @@ import { usePainted } from "@/components/room/usePainted";
 import { footballTexture } from "@/components/room/textures/surfaces";
 import { paint, toTexture } from "@/components/room/textures/canvas";
 import { CANVAS_RESIZE } from "@/components/room/canvasResize";
+import { SteadyClock } from "@/components/room/SteadyClock";
 import { playSfx } from "@/lib/sound";
 import { GOAL, PENALTY_SHOTS, diveX, judgeShot, pickDive, type Aim, type Dive, type ShotResult } from "./logic";
 import { Floodlights, GAME_DPR, Line, LookAt, Turf, Warmup, ease, useWarm, type GameProps } from "./shared";
@@ -272,6 +273,7 @@ export default function PenaltyGame({ active, ...props }: GameProps) {
   const [warm, onWarm] = useWarm();
   return (
     <Canvas shadows="percentage" resize={CANVAS_RESIZE} dpr={GAME_DPR} frameloop={active && warm ? "always" : "never"} camera={{ position: [-0.7, 2.05, 3.6], fov: 38 }}>
+      <SteadyClock />
       <LookAt target={[0.1, 0.55, -5.4]} />
       <color attach="background" args={["#07120d"]} />
       <fog attach="fog" args={["#07120d", 10, 26]} />

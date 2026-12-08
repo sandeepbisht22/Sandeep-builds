@@ -11,12 +11,12 @@ import { ANCHORS } from "./layout";
 const LATER_OUTFITS = [...new Set(chapters.map((chapter) => chapter.outfit))].slice(1);
 
 /**
- * While the preloader covers the screen, a speck-sized mini-me is dressed once in every
+ * While the splash covers the screen, a speck-sized mini-me is dressed once in every
  * chapter outfit. That paints and uploads their textures and compiles their shaders up front,
  * so the outfit spin mid-scroll swaps clothes without a dropped frame.
  * Afterwards the figures stay mounted but hidden: hidden objects cost nothing to draw, and
  * three would otherwise free the shaders only they use, which the swaps would then recompile.
- * Returning visitors (preloader skipped) don't need it: the textures are already painted.
+ * Returning visitors (splash skipped) don't need it: the textures are already painted.
  */
 export function OutfitWarmup() {
   const ready = useExperience((state) => state.ready);

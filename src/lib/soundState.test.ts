@@ -1,6 +1,7 @@
-import { clipFor, parsePref, recordToggled, soundToggled, type SoundState } from "./soundState";
+import { INITIAL_SOUND, clipFor, parsePref, recordToggled, soundToggled, turntableMoved, type SoundState } from "./soundState";
 
-const base: SoundState = { pref: "auto", record: "auto", atTurntable: false };
+const base: SoundState = INITIAL_SOUND;
+const atRecord: SoundState = turntableMoved(base, true);
 
 describe("clipFor", () => {
   it("is silent by default away from the turntable", () => {
@@ -11,23 +12,13 @@ describe("clipFor", () => {
     expect(clipFor({ ...base, pref: "on" })).toBe("loop");
   });
 
-  it("plays the record by itself when the turntable sheet opens", () => {
-    expect(clipFor({ ...base, atTurntable: true })).toBe("record");
-    expect(clipFor({ ...base, pref: "on", atTurntable: true })).toBe("record");
+  it("plays the record by itself whenever the turntable sheet opens, whatever the Sound setting", () => {
+    expect(clipFor({ ...atRecord, pref: "on" })).toBe("record");
+    expect(clipFor({ ...atRecord, pref: "off" })).toBe("record");
   });
 
-  it("keeps quiet at the turntable for a visitor who turned Sound off", () => {
-    expect(clipFor({ ...base, pref: "off", atTurntable: true })).toBeNull();
-  });
-
-  it("lets the record's own button override the Sound setting", () => {
-    expect(clipFor({ ...base, pref: "off", record: "play", atTurntable: true })).toBe("record");
-    expect(clipFor({ ...base, pref: "on", record: "pause", atTurntable: true })).toBeNull();
-  });
-
-  it("only applies the record's button at the turntable", () => {
-    expect(clipFor({ ...base, record: "play" })).toBeNull();
-    expect(clipFor({ ...base, pref: "on", record: "pause" })).toBe("loop");
+  it("keeps quiet while the record is paused", () => {
+    expect(clipFor({ ...atRecord, pref: "on", paused: true })).toBeNull();
   });
 });
 
@@ -36,16 +27,18 @@ describe("soundToggled", () => {
     expect(soundToggled(base, null)).toEqual({ ...base, pref: "on" });
   });
 
-  it("silences whatever is playing, including a record the visitor started", () => {
-    const playingRecord: SoundState = { ...base, pref: "off", record: "play", atTurntable: true };
-    const next = soundToggled(playingRecord, "record");
-    expect(next).toEqual({ ...playingRecord, pref: "off", record: "auto" });
+  it("turns the loop off", () => {
+    expect(clipFor(soundToggled({ ...base, pref: "on" }, "loop"))).toBeNull();
+  });
+
+  it("silences the record too", () => {
+    const next = soundToggled(atRecord, "record");
+    expect(next).toEqual({ ...atRecord, pref: "off", paused: true });
     expect(clipFor(next)).toBeNull();
   });
 
   it("brings a paused record back when Sound is turned on at the turntable", () => {
-    const paused: SoundState = { ...base, record: "pause", atTurntable: true };
-    expect(clipFor(soundToggled(paused, null))).toBe("record");
+    expect(clipFor(soundToggled({ ...atRecord, paused: true }, null))).toBe("record");
   });
 
   it("returns a new object rather than changing the old one", () => {
@@ -57,13 +50,25 @@ describe("soundToggled", () => {
 
 describe("recordToggled", () => {
   it("pauses the record while it plays", () => {
-    const state: SoundState = { ...base, atTurntable: true };
-    expect(recordToggled(state, "record")).toEqual({ ...state, record: "pause" });
+    expect(clipFor(recordToggled(atRecord, "record"))).toBeNull();
   });
 
   it("plays the record when it isn't playing", () => {
-    const state: SoundState = { ...base, pref: "off", atTurntable: true };
-    expect(recordToggled(state, null)).toEqual({ ...state, record: "play" });
+    expect(clipFor(recordToggled({ ...atRecord, paused: true }, null))).toBe("record");
+  });
+});
+
+describe("turntableMoved", () => {
+  it("starts the record afresh on every visit, even after it was paused or muted", () => {
+    for (const stopped of [recordToggled(atRecord, "record"), soundToggled(atRecord, "record")]) {
+      const left = turntableMoved(stopped, false);
+      expect(clipFor(left)).toBeNull();
+      expect(clipFor(turntableMoved(left, true))).toBe("record");
+    }
+  });
+
+  it("goes back to the loop on the way out when Sound is on", () => {
+    expect(clipFor(turntableMoved({ ...atRecord, pref: "on" }, false))).toBe("loop");
   });
 });
 
@@ -73,8 +78,8 @@ describe("parsePref", () => {
     expect(parsePref("off")).toBe("off");
   });
 
-  it("treats anything else as no choice yet", () => {
-    expect(parsePref(null)).toBe("auto");
-    expect(parsePref("loud")).toBe("auto");
+  it("treats anything else as off", () => {
+    expect(parsePref(null)).toBe("off");
+    expect(parsePref("loud")).toBe("off");
   });
 });

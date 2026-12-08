@@ -9,12 +9,13 @@ export type OutfitId =
   | "street"
   | "cozy"
   | "trek"
+  | "lost"
   | "track";
 
 export type TopKind = "tee" | "hoodie" | "shirt" | "jersey" | "oversized" | "puffer" | "track";
 export type BottomKind = "joggers" | "jeans" | "shorts" | "trousers" | "cargo";
 export type ShoeKind = "sneaker" | "boot" | "chunky" | "hiker";
-export type HeadGear = "none" | "headphones" | "bucket" | "beanie";
+export type HeadGear = "none" | "headphones" | "bucket" | "beanie" | "headlamp";
 export type Eyewear = "none" | "round" | "shades";
 export type NeckGear = "none" | "chain" | "lanyard";
 export type Prop = "none" | "mug" | "book" | "football" | "cricketBall" | "pole";
@@ -62,6 +63,21 @@ export interface Outfit {
 }
 
 const SNEAKER_WHITE: Shoes = { kind: "sneaker", color: "#f4efe6", sole: "#d8d0c2", accent: "#ff8a1f" };
+
+const TREK: Outfit = {
+  id: "trek",
+  label: "Puffer jacket, beanie, sunglasses, daypack and trekking pole",
+  top: { kind: "puffer", color: "#ff8a1f", shade: "#d9701a", trim: "#1d1f2b" },
+  sleeves: "long",
+  bottom: { kind: "trousers", color: "#3a3d33", shade: "#2c2e26" },
+  shoes: { kind: "hiker", color: "#6b4a33", sole: "#1d1b26", accent: "#ff8a1f" },
+  head: "beanie",
+  eyewear: "shades",
+  neck: "none",
+  backpack: true,
+  prop: "pole",
+  pose: "holdPole",
+};
 
 export const outfits: Record<OutfitId, Outfit> = {
   casual: {
@@ -190,20 +206,9 @@ export const outfits: Record<OutfitId, Outfit> = {
     prop: "book",
     pose: "holdBook",
   },
-  trek: {
-    id: "trek",
-    label: "Puffer jacket, beanie, sunglasses, daypack and trekking pole",
-    top: { kind: "puffer", color: "#ff8a1f", shade: "#d9701a", trim: "#1d1f2b" },
-    sleeves: "long",
-    bottom: { kind: "trousers", color: "#3a3d33", shade: "#2c2e26" },
-    shoes: { kind: "hiker", color: "#6b4a33", sole: "#1d1b26", accent: "#ff8a1f" },
-    head: "beanie",
-    eyewear: "shades",
-    neck: "none",
-    backpack: true,
-    prop: "pole",
-    pose: "holdPole",
-  },
+  trek: TREK,
+  // The 404 page: the trek kit after dark, with both hands free to shrug.
+  lost: { ...TREK, id: "lost", label: "Puffer jacket, daypack and a headlamp", head: "headlamp", eyewear: "none", prop: "none", pose: "idle" },
   track: {
     id: "track",
     label: "Black track jacket and joggers",

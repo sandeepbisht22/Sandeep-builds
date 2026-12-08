@@ -145,6 +145,30 @@ html.is-loading body {
   100% { transform: translateY(200%); }
 }
 
+/* The splash: a record, a needle and some words. All transforms and opacity, so it keeps moving while the room loads. */
+@keyframes splash-rise {
+  from { opacity: 0; transform: translateY(14px); }
+}
+
+@keyframes splash-glow {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+/* A record getting up to 33⅓ (200° a second), then staying there. The easing ends at exactly that speed. */
+@keyframes splash-spin-up {
+  to { transform: rotate(150deg); }
+}
+@keyframes splash-spin {
+  from { transform: rotate(150deg); }
+  to { transform: rotate(510deg); }
+}
+
+/* The speed readout rolling past its numbers */
+@keyframes splash-rpm {
+  to { transform: translateY(-87.5%); }
+}
+
 @keyframes grain-jitter {
   0% { transform: translate3d(0, 0, 0); }
   20% { transform: translate3d(-4%, 3%, 0); }

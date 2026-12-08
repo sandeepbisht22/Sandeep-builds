@@ -32,7 +32,7 @@ export const projects: Project[] = [
       { label: "Built", value: "2026" },
     ],
     links: [
-      { label: "Google Play", href: "" },
+      { label: "Google Play", href: "https://play.google.com/store/apps/details?id=com.sandeep.bookreader" },
       { label: "App Store", href: "" },
     ],
     screenshots: [
@@ -149,7 +149,7 @@ export const projects: Project[] = [
       { label: "Languages", value: "Garhwali and Kumaoni" },
       { label: "Built", value: "2026" },
     ],
-    links: [{ label: "Visit the site", href: "" }],
+    links: [{ label: "Visit the site", href: "https://www.wayinindia.com/" }],
     screenshots: [
       {
         src: "/work/way-in-india/state.webp",

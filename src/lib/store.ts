@@ -2,12 +2,12 @@
 
 import { create } from "zustand";
 import type Lenis from "lenis";
-import type { ChapterId } from "./chapters";
+import { chapterIndex, type ChapterId } from "./chapters";
 import type { CursorTarget } from "./cursor";
 import { INITIAL_SOUND, type Clip, type SoundState } from "./soundState";
 
 interface ExperienceState {
-  /** The preloader has finished and the page is interactive. */
+  /** The splash has let the visitor in and the page is interactive. */
   ready: boolean;
   /** The 3D scene has rendered its first frame. */
   sceneReady: boolean;
@@ -22,8 +22,10 @@ interface ExperienceState {
   sound: SoundState;
   /** The clip that's actually audible right now. */
   playing: Clip | null;
+  /** A clip should be playing, but the browser is waiting for the visitor's first click, tap or key. */
+  held: boolean;
   setSound: (sound: SoundState) => void;
-  setPlaying: (clip: Clip | null) => void;
+  setPlaying: (playing: Clip | null, held: boolean) => void;
   setReady: (ready: boolean) => void;
   setSceneReady: (ready: boolean) => void;
   setHovered: (id: ChapterId | null) => void;
@@ -41,8 +43,9 @@ export const useExperience = create<ExperienceState>((set) => ({
   lenis: null,
   sound: INITIAL_SOUND,
   playing: null,
+  held: false,
   setSound: (sound) => set({ sound }),
-  setPlaying: (playing) => set({ playing }),
+  setPlaying: (playing, held) => set({ playing, held }),
   setReady: (ready) => set({ ready }),
   setSceneReady: (sceneReady) => set({ sceneReady }),
   setHovered: (hovered) => set({ hovered }),
@@ -56,13 +59,19 @@ if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") {
   (window as unknown as { __experience: typeof useExperience }).__experience = useExperience;
 }
 
+/** The desk is one walk from the room, so that ride is slow enough to watch mini-me go. Anywhere further is a quick trip. */
+const RIDES = {
+  nextDoor: { duration: 5, easing: (t: number): number => (1 - Math.cos(Math.PI * t)) / 2 },
+  far: { duration: 2.4, easing: (t: number): number => 1 - Math.pow(1 - t, 4) },
+} as const;
+
 /** Scroll smoothly to a chapter's section (or the top for the room). */
 export function scrollToChapter(id: ChapterId): void {
   const { lenis } = useExperience.getState();
   const target = id === "room" ? 0 : document.getElementById(`chapter-${id}`);
   if (target === null) return;
   if (lenis) {
-    lenis.scrollTo(target, { duration: 2.4, easing: (t) => 1 - Math.pow(1 - t, 4) });
+    lenis.scrollTo(target, chapterIndex(id) === 1 ? RIDES.nextDoor : RIDES.far);
     return;
   }
   if (typeof target === "number") window.scrollTo({ top: target });

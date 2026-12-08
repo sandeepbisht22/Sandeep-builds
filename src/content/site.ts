@@ -11,11 +11,10 @@ export const site: SiteInfo = {
   tagline: "Full-back on the pitch. Full-stack off it.",
   intro: "I build apps for the web, for your phone and for your desktop.",
   email: "bishtsandy22@gmail.com",
-  // TODO(sandeep): replace these placeholders with your real profile URLs.
   socials: [
-    { label: "GitHub", href: "https://github.com", placeholder: true },
-    { label: "LinkedIn", href: "https://www.linkedin.com", placeholder: true },
-    { label: "X", href: "https://x.com", placeholder: true },
-    { label: "Instagram", href: "https://www.instagram.com", placeholder: true },
+    { label: "GitHub", href: "https://github.com/sandeepbisht22" },
+    { label: "LinkedIn", href: "https://www.linkedin.com/in/sandeep-bisht-114429141/" },
+    { label: "X", href: "https://x.com/Sandeep0_oBisht" },
+    { label: "Instagram", href: "https://www.instagram.com/sandeep0_obisht/" },
   ],
 };

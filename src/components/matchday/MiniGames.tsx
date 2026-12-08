@@ -54,7 +54,7 @@ export function MiniGames() {
       }
     };
     // Setting the game up costs one long task (a new WebGL context plus the scene). On a first
-    // visit it happens behind the preloader, where nobody can see it; otherwise three screens
+    // visit it happens behind the splash, where nobody can see it; otherwise three screens
     // early, so its shaders are compiled (see Warmup) long before it scrolls into view.
     if (!useExperience.getState().ready) mountWhenIdle();
     const near = new IntersectionObserver(

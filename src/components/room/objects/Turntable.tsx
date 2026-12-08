@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import type { Group } from "three";
 import { lights } from "@/lib/travel";
+import { RECORD } from "../layout";
 import { ROOM_COLORS } from "../palette";
 import { usePainted } from "../usePainted";
 import { vinylTexture } from "../textures/surfaces";
@@ -80,14 +81,14 @@ export function Turntable() {
       <RoundedBox args={[0.42, 0.07, 0.5]} radius={0.015} position={[-3.2, TOP + 0.035, -1.05]} castShadow receiveShadow>
         <meshStandardMaterial color={ROOM_COLORS.walnutLight} roughness={0.55} />
       </RoundedBox>
-      <group position={[-3.23, TOP + 0.08, -1.08]}>
-        <mesh>
+      <group position={[...RECORD.position]}>
+        <mesh position-y={-0.011}>
           <cylinderGeometry args={[0.175, 0.175, 0.018, 40]} />
           <meshStandardMaterial color="#1b1b20" metalness={0.6} roughness={0.35} />
         </mesh>
-        <group ref={disc} position={[0, 0.011, 0]}>
+        <group ref={disc}>
           <mesh rotation-x={-Math.PI / 2}>
-            <circleGeometry args={[0.165, 48]} />
+            <circleGeometry args={[RECORD.radius, 48]} />
             <meshStandardMaterial map={vinyl} roughness={0.35} metalness={0.2} />
           </mesh>
         </group>

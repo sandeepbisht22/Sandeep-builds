@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, type RefObject } from "react";
+import { RoundedBox } from "@react-three/drei";
 import { CatmullRomCurve3, Quaternion, Vector3, type Group } from "three";
 import { usePainted } from "@/components/room/usePainted";
 import { Eyewear } from "./Eyewear";
@@ -196,6 +197,21 @@ function Beanie() {
   );
 }
 
+/** A headlamp strapped over the beanie's band, switched on. */
+function Headlamp() {
+  return (
+    <group position={[0, R * 0.3, R * 1.1]} rotation-x={-0.12}>
+      <RoundedBox args={[0.1, 0.07, 0.04]} radius={0.014}>
+        <meshStandardMaterial color={STRAP} roughness={0.6} />
+      </RoundedBox>
+      <mesh position={[0, 0, 0.022]}>
+        <circleGeometry args={[0.026, 24]} />
+        <meshBasicMaterial color="#fff4dc" toneMapped={false} />
+      </mesh>
+    </group>
+  );
+}
+
 interface HeadProps {
   outfit: Outfit;
   headRef: RefObject<Group | null>;
@@ -203,7 +219,8 @@ interface HeadProps {
 }
 
 export function Head({ outfit, headRef, eyesRef }: HeadProps) {
-  const covered = outfit.head === "bucket" || outfit.head === "beanie";
+  const beanie = outfit.head === "beanie" || outfit.head === "headlamp";
+  const covered = outfit.head === "bucket" || beanie;
   return (
     <group ref={headRef} position={[0, BODY.headY, 0]}>
       <group scale={BODY.headScale}>
@@ -213,7 +230,8 @@ export function Head({ outfit, headRef, eyesRef }: HeadProps) {
         <Eyewear kind={outfit.eyewear} />
         {outfit.head === "headphones" && <Headphones />}
         {outfit.head === "bucket" && <BucketHat />}
-        {outfit.head === "beanie" && <Beanie />}
+        {beanie && <Beanie />}
+        {outfit.head === "headlamp" && <Headlamp />}
       </group>
     </group>
   );

@@ -32,11 +32,17 @@ export function ChapterRail() {
           end: "bottom top",
           refreshPriority: -1,
           onUpdate: (self) => {
+            // A different pair of objects: a sheet covers the room, so start where the scroll is.
+            if (travel.to !== chapter.id) travel.shown = self.progress;
             travel.from = previous.id;
             travel.to = chapter.id;
             travel.t = self.progress;
           },
-          onToggle: syncVisibility,
+          onToggle: (self) => {
+            // Coming back up out of a sheet: the room may have been left behind the scroll when it was covered.
+            if (self.isActive && self.direction < 0) travel.shown = self.progress;
+            syncVisibility();
+          },
         }),
       );
     });

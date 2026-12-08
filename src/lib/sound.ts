@@ -27,6 +27,9 @@ const GESTURES = ["pointerdown", "pointerup", "keydown", "touchend"] as const;
 
 export type Sfx = "tick" | "kick" | "cheer" | "bat" | "stumps";
 
+/** Told what's audible, and whether a clip is being held back until the visitor clicks, taps or presses a key. */
+type PlayingListener = (clip: Clip | null, held: boolean) => void;
+
 interface Graph {
   ctx: AudioContext;
   master: GainNode;
@@ -44,7 +47,8 @@ let graph: Graph | null = null;
 let voice: Voice | null = null;
 let wanted: Clip | null = null;
 let reported: Clip | null = null;
-let listener: ((clip: Clip | null) => void) | null = null;
+let reportedHeld = false;
+let listener: PlayingListener | null = null;
 let gesturesArmed = false;
 let idleTimer: number | null = null;
 const downloads = new Map<Clip, Promise<ArrayBuffer | null>>();
@@ -96,11 +100,6 @@ function disarmGestures(): void {
   GESTURES.forEach((type) => window.removeEventListener(type, onGesture, { capture: true }));
 }
 
-/** Whether the visitor has interacted with the page yet (unknown counts as no: wait for a gesture). */
-function hasGesture(): boolean {
-  return navigator.userActivation?.hasBeenActive ?? false;
-}
-
 async function download(clip: Clip): Promise<ArrayBuffer | null> {
   try {
     const response = await fetch(CLIP_URLS[clip]);
@@ -124,6 +123,14 @@ function bytesFor(clip: Clip): Promise<ArrayBuffer | null> {
 /** Starts downloading a clip ahead of time so it's ready when it's needed. Safe to call repeatedly. */
 export function preloadClip(clip: Clip): void {
   if (!buffers.has(clip)) void bytesFor(clip);
+}
+
+/**
+ * Gets a clip ready to start the instant it's asked for. Opening the audio output for the first
+ * time holds the page up for a moment, so do this while nothing is being touched.
+ */
+export function warmUp(clip: Clip): void {
+  void bufferFor(ensureGraph(), clip);
 }
 
 async function decode(g: Graph, clip: Clip): Promise<AudioBuffer | null> {
@@ -183,10 +190,13 @@ function scheduleIdle(g: Graph): void {
 }
 
 function report(): void {
-  const now = voice && graph?.ctx.state === "running" ? voice.clip : null;
-  if (now === reported) return;
+  const running = graph?.ctx.state === "running";
+  const now = voice && running ? voice.clip : null;
+  const held = wanted !== null && !running;
+  if (now === reported && held === reportedHeld) return;
   reported = now;
-  listener?.(now);
+  reportedHeld = held;
+  listener?.(now, held);
 }
 
 /** Brings what's playing in line with `wanted`. Runs again whenever `wanted` or the context's state changes. */
@@ -206,10 +216,11 @@ async function reconcile(): Promise<void> {
     report();
     return;
   }
-  const g = graph ?? (hasGesture() ? ensureGraph() : null);
-  if (!g || g.ctx.state !== "running") {
+  const g = ensureGraph();
+  if (g.ctx.state !== "running") {
+    // Ask anyway: some visitors' browsers allow this site to play without a gesture.
     armGestures();
-    if (g) void g.ctx.resume();
+    void g.ctx.resume();
     report();
     return;
   }
@@ -236,9 +247,9 @@ export function playClip(clip: Clip | null): void {
 }
 
 /** Hears about every change in what's audible. Returns a function that stops listening. */
-export function onPlayingChange(callback: (clip: Clip | null) => void): () => void {
+export function onPlayingChange(callback: PlayingListener): () => void {
   listener = callback;
-  callback(reported);
+  callback(reported, reportedHeld);
   return () => {
     if (listener === callback) listener = null;
   };

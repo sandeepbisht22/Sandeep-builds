@@ -7,7 +7,11 @@ interface EmailProps {
   email: string;
 }
 
-/** The email, huge, with a copy button that says what it did. */
+/**
+ * The email, as big as fits on one line, with a copy button that says what it did.
+ * The type is sized from the column (cqw), not the screen: the address is 12.7em wide at its
+ * widest (hovered), so 7.8% of the column per em always fits. Re-measure if the address changes.
+ */
 export function Email({ email }: EmailProps) {
   const [copied, setCopied] = useState(false);
 
@@ -22,12 +26,12 @@ export function Email({ email }: EmailProps) {
   };
 
   return (
-    <div className="flex flex-col items-start gap-5">
+    <div className="@container flex w-full flex-col items-start gap-5">
       <a
         href={`mailto:${email}`}
         data-cursor="Email"
         data-cursor-title="Say hello"
-        className="type-display break-all text-[10vw] leading-[0.9] text-lamp underline decoration-2 underline-offset-[0.12em] [--wdth:77] hover:[--wdth:92] md:text-[5.6vw]"
+        className="type-display whitespace-nowrap text-[7.8cqw] leading-[0.9] text-lamp underline decoration-2 underline-offset-[0.12em] [--wdth:77] hover:[--wdth:92]"
       >
         {email}
       </a>

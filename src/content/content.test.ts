@@ -144,9 +144,9 @@ describe("chapters", () => {
 });
 
 describe("site and interests", () => {
-  it("has a contact email and no empty social links", () => {
+  it("has a contact email and socials that point to a profile, not a bare homepage", () => {
     expect(site.email).toMatch(/^[^@\s]+@[^@\s]+\.[^@\s]+$/);
-    for (const social of site.socials) expect(social.href).toMatch(/^https:\/\//);
+    for (const social of site.socials) expect(social.href).toMatch(/^https:\/\/[^/]+\/[^/]+/);
   });
 
   it("keeps the number 7 for both sports", () => {

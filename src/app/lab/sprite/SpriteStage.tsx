@@ -8,7 +8,7 @@ import { createControl, type MiniMeControl } from "@/components/minime/rig";
 
 interface SpriteSpec {
   outfit: OutfitId;
-  pose: "idle" | "wave" | "walk";
+  pose: "idle" | "wave" | "walk" | "shrug";
   facing: number;
 }
 
@@ -18,7 +18,7 @@ function readSpec(): SpriteSpec {
   const pose = params.get("pose");
   return {
     outfit: outfit && outfit in outfits ? outfit : "casual",
-    pose: pose === "wave" || pose === "walk" ? pose : "idle",
+    pose: pose === "wave" || pose === "walk" || pose === "shrug" ? pose : "idle",
     facing: Number(params.get("facing") ?? "-0.35"),
   };
 }
@@ -30,6 +30,7 @@ function Settle({ spec, controlRef }: { spec: SpriteSpec; controlRef: React.RefO
     elapsed.current += dt;
     const control = controlRef.current;
     if (spec.pose === "wave" && elapsed.current > 0.6 && control.waves === 0) control.waves = 1;
+    if (spec.pose === "shrug" && elapsed.current > 0.6 && control.shrugs === 0) control.shrugs = 1;
     if (elapsed.current > (spec.pose === "wave" ? 1.25 : 1.6)) {
       document.body.dataset.spriteReady = "true";
     }

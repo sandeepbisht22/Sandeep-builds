@@ -55,6 +55,10 @@ export const POSES: Record<ArmPose, Pose> = {
 export interface MiniMeControl {
   outfit: OutfitId;
   walking: boolean;
+  /** Spin into the next outfit faster than usual. */
+  hurry: boolean;
+  /** Increment to have him already dressed and facing the right way, with no spin: for changes nobody can see. */
+  settles: number;
   /** World units moved since the last frame, so steps match the ground covered. */
   stride: number;
   /** Advance the walk cycle on a clock instead of by distance (lab / demos). */
@@ -63,6 +67,8 @@ export interface MiniMeControl {
   facing: number;
   /** Increment to make him wave once. */
   waves: number;
+  /** Increment to make him shrug once: arms out, head tilted. */
+  shrugs: number;
   /** Blink now and then (off for still captures). */
   blinks: boolean;
   /** Increment to kick with the right foot. */
@@ -72,5 +78,5 @@ export interface MiniMeControl {
 }
 
 export function createControl(outfit: OutfitId, facing = 0): MiniMeControl {
-  return { outfit, walking: false, stride: 0, autoStep: false, facing, waves: 0, blinks: true, kicks: 0, bowls: 0 };
+  return { outfit, walking: false, hurry: false, settles: 0, stride: 0, autoStep: false, facing, waves: 0, shrugs: 0, blinks: true, kicks: 0, bowls: 0 };
 }

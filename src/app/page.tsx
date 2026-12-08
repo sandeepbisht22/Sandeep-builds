@@ -1,4 +1,3 @@
-import { Preloader } from "@/components/chrome/Preloader";
 import { TopBar } from "@/components/chrome/TopBar";
 import { CareerSection } from "@/components/career/CareerSection";
 import { Hero } from "@/components/hero/Hero";
@@ -9,13 +8,14 @@ import { MusicSection } from "@/components/music/MusicSection";
 import { OutThereSection } from "@/components/outthere/OutThereSection";
 import { RoomStage } from "@/components/room/RoomStage";
 import { ShelfSection } from "@/components/shelf/ShelfSection";
+import { NeedleSplash } from "@/components/splash/NeedleSplash";
 import { WorkSection } from "@/components/work/WorkSection";
 import { site } from "@/content/site";
 
 export default function Home() {
   return (
     <>
-      <Preloader />
+      <NeedleSplash />
       <TopBar />
       <RoomStage />
       <ChapterRail />

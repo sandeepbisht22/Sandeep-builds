@@ -14,7 +14,7 @@ import { useExperience } from "@/lib/store";
 export function SoundDirector(): null {
   useEffect(() => {
     primeAudio();
-    const stopReporting = onPlayingChange((clip) => useExperience.getState().setPlaying(clip));
+    const stopReporting = onPlayingChange((clip, held) => useExperience.getState().setPlaying(clip, held));
     const unsubscribe = useExperience.subscribe((state, previous) => {
       if (state.sound !== previous.sound) playClip(clipFor(state.sound));
     });

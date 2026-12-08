@@ -277,7 +277,7 @@ export function Body({ outfit }: { outfit: Outfit }) {
       {kind === "track" && <TrackDetails outfit={outfit} />}
       {outfit.neck === "chain" && <Chain />}
       {outfit.neck === "lanyard" && <Lanyard />}
-      {outfit.backpack && <Backpack trek={outfit.id === "trek"} />}
+      {outfit.backpack && <Backpack trek={outfit.top.kind === "puffer"} />}
       {/* pelvis joins the torso to the legs */}
       <mesh position={[0, hipY + 0.03, 0]} scale={[1, 1, 0.78]} castShadow>
         <cylinderGeometry args={[0.172, 0.156, 0.1, 24]} />

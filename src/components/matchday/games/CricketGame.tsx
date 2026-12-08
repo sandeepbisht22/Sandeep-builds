@@ -6,6 +6,7 @@ import type { Group, Mesh } from "three";
 import { MiniMe3D } from "@/components/minime/MiniMe3D";
 import { createControl, type MiniMeControl } from "@/components/minime/rig";
 import { CANVAS_RESIZE } from "@/components/room/canvasResize";
+import { SteadyClock } from "@/components/room/SteadyClock";
 import { usePainted } from "@/components/room/usePainted";
 import { cricketBallTexture } from "@/components/room/textures/surfaces";
 import { playSfx } from "@/lib/sound";
@@ -245,6 +246,7 @@ export default function CricketGame({ active, ...props }: GameProps) {
   return (
     <div id="cricket-surface" className="h-full w-full">
       <Canvas shadows="percentage" resize={CANVAS_RESIZE} dpr={GAME_DPR} frameloop={active && warm ? "always" : "never"} camera={{ position: [0.45, 1.35, 2.5], fov: 38 }}>
+        <SteadyClock />
         <LookAt target={[0, 0.55, -8]} />
         <color attach="background" args={["#0a1328"]} />
         <fog attach="fog" args={["#0a1328", 12, 30]} />
